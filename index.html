@@ -1854,7 +1854,7 @@ $('lemote').onclick=()=>{const l=mine();lemo=l[R()*l.length|0];clearTimeout(lt);
 document.querySelectorAll('.plus').forEach(b=>b.onclick=()=>$('gfriends').click());
 refresh();
 /* ---- clans ---- */
-const CLAN_DB=''; // URL Firebase Realtime Database
+const CLAN_DB='https://nova-storm-aee59-default-rtdb.firebaseio.com'; // base Firebase des clans
 const PAL=[['Bronze',0],['Argent',1000],['Or',3000],['Platine',7000],['Diamant',15000],['Champion',30000],['Légende',60000]];
 var DEFI=null;
 const db=async(p,method='GET',body)=>{if(!CLAN_DB)throw 0;const r=await fetch(CLAN_DB.replace(/\/$/,'')+'/'+p+'.json',{method,cache:'no-store',body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw r.status;return r.json()};
