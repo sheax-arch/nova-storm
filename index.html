@@ -175,7 +175,7 @@ button.sel{background:#19b8f0}button.go{background:#ffd61f;box-shadow:0 5px 0 #b
  <div class="tb" data-k="pause" style="left:12px;top:15%">II</div></div>
 
 <div class="screen on" id="menu">
-<i id="lune"></i><nav><button class="on">Jouer</button><button id="glock">Casier</button><button id="gshop">Boutique</button><button id="gemo">Emotes</button><button id="gtour">Compétition</button><button id="gfriends">Amis</button><button id="gclan">Clans</button><button id="gpanel">Panel</button><button id="gset">Réglages</button></nav>
+<i id="lune"></i><nav><button class="on">Jouer</button><button id="glock">Casier</button><button id="gshop">Boutique</button><button id="gemo">Emotes</button><button id="gtour">Compétition</button><button id="gfriends">Amis</button><button id="gclan">Clans</button><button id="tuto">Tutoriel</button><button id="gpanel">Panel</button><button id="gset">Réglages</button></nav>
 <span id="cred"></span><div id="lname"></div>
 <div id="profil"><input id="name" maxlength="14" placeholder="Ton pseudo"><span id="rank"></span><span id="rec"></span></div>
 <button class="plus" style="left:30%">+</button><button class="plus" style="left:65%">+</button><button class="plus" style="left:76%">+</button>
@@ -1005,7 +1005,7 @@ $('name').onchange=()=>{try{localStorage.setItem('ns_name',$('name').value)}catc
 let custom=null;
 function setup(){if(custom)return{cfg:{...MODES[custom.mode],ranked:0,rules:{...DEF,...custom.rules},mode:custom.mode},map:{size:custom.size,objs:custom.objs}};
  return{cfg:{...MODES[mode],rules:{...DEF,build:buildOn?1:0},mode},map:MODES[mode].br?(brMap=='Géante'?mapGeant():brMap=='Neige'?mapHiver():brMap=='Tropiques'?mapTropique():mapVolcan()):mapArene()}}
-function quit(){$('bbar').style.display='none';if(G&&!G.over&&me)defiEnd(false);DEFI=null;if(G&&!G.over&&me&&!me.dead&&G.cfg.ranked){award([...G.ents.values()].filter(e=>!e.dead).length);toast(G.rank)}if(G&&!G.over&&me&&G.time>10&&!G.cfg.tour)record(false);tourReset();ROOM='';G=null;me=null;if(net){net.peer.destroy();net=null}custom=null;$('hud').style.display=$('touch').style.display='none';document.exitPointerLock&&document.exitPointerLock();show('menu')}
+function quit(){$('bbar').style.display='none';if(G&&!G.over&&me)defiEnd(false);DEFI=null;if(G&&!G.over&&me&&!me.dead&&G.cfg.ranked){award([...G.ents.values()].filter(e=>!e.dead).length);toast(G.rank)}if(G&&!G.over&&me&&G.time>10&&!G.cfg.tour&&!G.cfg.tuto)record(false);tourReset();ROOM='';G=null;me=null;if(net){net.peer.destroy();net=null}custom=null;$('hud').style.display=$('touch').style.display='none';document.exitPointerLock&&document.exitPointerLock();show('menu')}
 $('solo').onclick=()=>{custom=null;const s=setup();goFull();hostStart(s.cfg,s.map,[{id:'h',name:myName(),skin:mySkin()}],true)};
 $('resume').onclick=()=>{pause(false);goFull()};$('endb').onclick=$('leave').onclick=quit;
 $('quit').onclick=async()=>{if(window.T&&T.host){if(!await ask('Fermer le tournoi pour tout le monde ?'))return;tourClose()}else quit()};
@@ -1875,7 +1875,7 @@ async function clansUI(id){show('clans');const box=$('cbox');box.textContent='';
   for(const x of d)el('button',`Rejoindre le défi ${all[x.a]?.n} contre ${all[x.b]?.n} (mise ${+x.mise})`,()=>{$('code').value=x.code;$('join').click()});
   el('button','Copier le lien du clan',async()=>{const u=location.origin+location.pathname+'?clan='+id;try{await navigator.clipboard.writeText(u);toast('Lien copié.')}catch(e){await ask('Lien du clan :',u)}});
   el('button','Paliers',()=>{for(const[n,min]of PAL)el('div',`${p>=min?'✔':'🔒'} ${n} : ${min} points`,0,'tr')});
-  el('button','Classement mondial',()=>clansUI());return}
+  el('button','Classement mondial',()=>clansUI());if(prof.clan===id){el('h3','Tchat du clan');chatUI(id)}return}
  el('h2','Classement mondial');
  Object.entries(all).sort((a,b)=>cPts(b[1])-cPts(a[1])).slice(0,100).forEach(([k,c],i)=>el('div',`#${i+1} ${c.n} · ${cPal(cPts(c))} · ${cPts(c)} pts`,()=>clansUI(k),'tr'));
  if(prof.clan&&all[prof.clan])el('button','Mon clan',()=>clansUI(prof.clan),'go');
@@ -1886,4 +1886,24 @@ function defiEnd(win){if(!G?.cfg.defi||G.defiDone)return;G.defiDone=1;const n=[.
 $('gclan').onclick=()=>clansUI();$('cback').onclick=()=>show('menu');
 $('ranked').onclick=()=>{mode='Classé';custom=null;$('solo').click()};
 {const k=new URLSearchParams(location.search).get('clan');if(k&&/^[A-Z0-9]{8}$/.test(k))clansUI(k);else clanSync()}
+/* ---- tchat de clan ---- */
+let chatT=0;
+function chatUI(id){clearInterval(chatT);const list=el('div','',0,'tcol'),inp=el('input','');inp.maxLength=120;inp.placeholder='Message au clan';let last='';
+ const load=()=>db(`clans/${id}/chat`).then(d=>{const a=Object.values(d||{}).slice(-30),k=JSON.stringify(a);if(k===last)return;last=k;list.textContent='';for(const m of a){const p=document.createElement('div');p.textContent=`${m.n} : ${m.t}`;p.style.textAlign='left';list.append(p)}}).catch(()=>{});
+ const send_=async()=>{const t=inp.value.trim().slice(0,120);if(!t||prof.clan!==id)return;inp.value='';await db(`clans/${id}/chat`,'POST',{n:myName(),t});load()};
+ el('button','Envoyer',send_);inp.onkeydown=e=>{if(e.key=='Enter')send_().catch(()=>toast('Message non envoyé.'))};load();
+ chatT=setInterval(()=>{if(!list.isConnected||!$('clans').classList.contains('on'))return clearInterval(chatT);if(!document.hidden)load()},4000)}
+/* ---- tutoriel ---- */
+function tutoStart(){const old=mode;custom=null;mode='Jeu libre';const s=setup();mode=old;s.cfg.tuto=1;goFull();hostStart(s.cfg,s.map,[{id:'h',name:myName(),skin:mySkin()}],false);
+ const T_=touch?['Glisse à gauche pour avancer.','Glisse à droite pour tourner la caméra.','Utilise le bouton de saut.','Tire avec le bouton de tir.','Appuie sur BUILD et construis un mur.','Bravo ! Quitte avec le menu pause.']
+  :['Avance avec ZQSD.','Tourne la caméra avec la souris.','Saute avec Espace.','1 = pioche, 2 à 6 = armes. Clic pour tirer, R pour recharger.','A pour construire, F1 mur, F2 sol, F3 rampe.','Bravo ! Échap pour quitter.'];
+ let i=0,x=null,z;const b=document.createElement('div');b.style.cssText='position:fixed;top:70px;left:50%;transform:translateX(-50%);width:min(320px,80vw);z-index:30;background:#0b102cee;color:#fff;border-radius:10px;padding:8px;text-align:center';
+ const p=document.createElement('p'),n=document.createElement('button');b.append(p,n);document.body.append(b);const g=G;
+ const show_=()=>{p.textContent=`${i+1}/${T_.length} · ${T_[i]}`;n.textContent=i==T_.length-1?'Fermer':touch?'Suivant':'Suivant (Entrée)'};
+ const next=()=>{if(++i>=T_.length)return end();show_()};
+ const key=e=>{if(e.code=='Enter')next()};
+ const end=()=>{clearInterval(t);removeEventListener('keydown',key);b.remove()};
+ n.onpointerdown=e=>{e.preventDefault();e.stopPropagation();next()};addEventListener('keydown',key);
+ const t=setInterval(()=>{if(G!==g||g.over)return end();if(i==0&&me){if(x===null||me.glide){x=me.x;z=me.z}else if(Math.hypot(me.x-x,me.z-z)>5)next()}},300);show_()}
+$('tuto').onclick=tutoStart;
 </script></body></html>
