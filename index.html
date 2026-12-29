@@ -147,7 +147,7 @@ input:focus,select:focus{outline:2px solid #3fe0ff}
  <label>Sortie prévue <input type="datetime-local" id="pat"></label>
  <label>Disponible jusqu'au <input type="datetime-local" id="pend"></label>
  <div class="row"><button id="pexp">Exporter les skins</button><button id="pimp">Importer</button></div><input type="file" id="pfile" accept=".json" hidden>
- <div id="owner"><h3>Pouvoirs SPP (toi seulement)</h3><div class="row cheats"></div><p class="note">Jamais en classé. Quand un pouvoir est activé, « SPP » s'affiche en haut pour tout le monde.</p><h3>Donner des crédits / le panel</h3><div class="row"><input id="tid" placeholder="Identifiant du joueur" maxlength="8"><input id="tcr" type="number" value="5" min="1" style="width:80px"><button id="gcr">Code crédits</button><button id="gpan">Code panel</button></div>
+ <div id="owner"><h3>Pouvoirs SPP (toi seulement)</h3><div class="row cheats"></div><p class="note">Marche dans tous les modes (en classé, le rang ne bouge pas). Quand un pouvoir est activé, « SPP » s'affiche en haut pour tout le monde.</p><h3>Donner des crédits / le panel</h3><div class="row"><input id="tid" placeholder="Identifiant du joueur" maxlength="8"><input id="tcr" type="number" value="5" min="1" style="width:80px"><button id="gcr">Code crédits</button><button id="gpan">Code panel</button></div>
   <input id="gout" readonly placeholder="Le code apparaît ici">
   <div class="row"><label>Crédits par victoire <input type="number" id="pwin" min="0" max="50" style="width:70px"></label></div>
   <h3>Discord</h3><p class="note">Webhook : Discord → ton salon → Modifier le salon → Intégrations → Webhooks → Nouveau webhook → Copier l'URL.</p>
@@ -557,7 +557,7 @@ function endGame(m){$('bbar').style.display='none';if(G.cfg.ranked){award(m.team
  $('hud').style.display=$('touch').style.display='none';show('end')}
 const RANGS=[['Bronze',0],['Argent',150],['Or',350],['Platine',600],['Diamant',900],['Champion',1300],['Légende',1800]];
 function rankOf(rp){let i=0;while(RANGS[i+1]&&rp>=RANGS[i+1][1])i++;return{i,n:RANGS[i][0],next:RANGS[i+1]}}
-function award(place){if(!G||!G.cfg.ranked||G.rank)return;const top=place==1?100:place<=3?60:place<=10?35:place<=25?10:0,gain=top+me.k*8-(10+rankOf(prof.rp||0).i*6);
+function award(place){if(!G||!G.cfg.ranked||G.rank)return;if(G.spp){G.rank='Partie SPP : le rang ne change pas';msg(G.rank,6);return}const top=place==1?100:place<=3?60:place<=10?35:place<=25?10:0,gain=top+me.k*8-(10+rankOf(prof.rp||0).i*6);
  const before=rankOf(prof.rp||0).i;prof.rp=Math.max(0,(prof.rp||0)+gain);saveProf();if(rankOf(prof.rp).i>before)announceRank();G.rank=`Top ${place} · ${me.k} élim. · ${gain>=0?'+':''}${gain} points → ${rankOf(prof.rp).n} (${prof.rp})`;msg(G.rank,6)}
 function died(){const place=[...G.ents.values()].filter(e=>!e.dead&&e!==me).length+1;award(place);
  if(G.cfg.ranked&&!net){const g=G;setTimeout(()=>{if(G===g&&!g.over)endGame({team:-9,name:'partie terminée pour toi',rows:[]})},2500)}}
@@ -942,7 +942,7 @@ const clean=d=>{if(!d||!Array.isArray(d.objs))throw 0;return{name:String(d.name|
 function openEd(){$('gname').value=ed.name;tools();rules();draw();show('editor')}
 let unlocked=false;
 function codeHash(t){let a=0xdeadbeef,b=0x41c6ce57;for(const c of t){const n=c.charCodeAt(0);a=Math.imul(a^n,2654435761);b=Math.imul(b^n,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return 4294967296*(2097151&b)+(a>>>0)}
-async function askOwner(){if(unlocked)return true;const c=await ask('Code propriétaire :','');if(!c)return false;if(codeHash(c.toUpperCase().replace(/[^A-Z0-9]/g,''))!==OWNER){toast('Code incorrect.');return false}unlocked=true;cheatUI();return true}
+async function askOwner(){if(unlocked)return true;const c=await ask('Code propriétaire :','');if(!c)return false;if(codeHash(c.toUpperCase().replace(/[^A-Z0-9]/g,''))!==OWNER){toast('Code incorrect.');return false}unlocked=true;try{localStorage.setItem('ns_owner',c.toUpperCase().replace(/[^A-Z0-9]/g,''))}catch(e){}cheatUI();return true}
 $('create').onclick=async()=>{if(!await askOwner())return;
  try{const d=localStorage.getItem('ns_game');if(d&&!ed.objs.length)ed=clean(JSON.parse(d))}catch(e){}openEd()};
 $('base').onchange=async e=>{const v=e.target.value;if(!v||ed.objs.length&&!await ask('Remplacer la map actuelle ?'))return;const m=v=='arene'?mapArene():v=='ile'?mapIle():{size:90,objs:[]};ed.size=m.size;ed.objs=m.objs;e.target.value='';rules();draw()};
@@ -1584,8 +1584,8 @@ setTimeout(friendsStart,800);friendsUI();
 /* ================= TRICHE (propriétaire uniquement) ================= */
 var CHEAT={speed:false,aim:false,wall:false,thru:false,fly:false,inv:false,ammo:false,glu:false},VP=null,cheatT=0;
 const CHEATN={speed:'⚡ Speed',aim:'🎯 Aimbot',wall:'👁 Wallhack',thru:'🧱 Tir à travers les murs',fly:'🕊 Voler',inv:'👻 Invisible',ammo:'♾ Balles infinies',glu:'🧊 Mur de glu'};
-/* jamais en classé ni en replay ; seulement chez l'hôte ou en solo */
-const cheatOn=k=>unlocked&&CHEAT[k]&&!!G&&!G.over&&!G.rp&&!G.spec&&!G.cfg.ranked&&(!net||net.host);
+/* tous les modes, pas en replay ; seulement chez l'hôte ou en solo */
+const cheatOn=k=>unlocked&&CHEAT[k]&&!!G&&!G.over&&!G.rp&&!G.spec&&(!net||net.host);
 function cheatUI(){for(const el of document.querySelectorAll('.cheats')){el.innerHTML='';el.style.display=unlocked?'flex':'none';for(const k in CHEATN){const b=document.createElement('button');b.textContent=CHEATN[k]+(CHEAT[k]?' ✔':'');b.className=CHEAT[k]?'sel':'';b.onclick=()=>{CHEAT[k]=!CHEAT[k];cheatUI()};el.append(b)}}}
 function cheatTarget(){let best=null,bs=1e9;for(const t of G.ents.values()){if(t.dead||!enemies(me,t))continue;const dx=t.x-me.x,dz=t.z-me.z,d=Math.hypot(dx,dz);if(d>200)continue;
   const a=Math.abs(turnTo(me.yaw,Math.atan2(-dx,-dz),9)-me.yaw),score=a*40+d*.3;if(a<1.4&&score<bs&&!t.inv&&(cheatOn('thru')||canSee(me,t,Math.hypot(dx,t.y-me.y,dz)))){bs=score;best=t}}return best}
@@ -1593,7 +1593,7 @@ function cheatTarget(){let best=null,bs=1e9;for(const t of G.ents.values()){if(t
 function cheatAim(){const t=cheatTarget();if(!t)return null;const v=[t.x-me.x,t.y+height(t)*.78-eyeY(me),t.z-me.z],l=Math.hypot(...v)||1;me.yaw=Math.atan2(-v[0],-v[2]);me.pitch=clamp(Math.asin(v[1]/l),-1.35,1.35);return v.map(a=>a/l)}
 /* les autres joueurs sont toujours prévenus */
 var sppOpen=false;
-const sppMine=()=>unlocked&&!!G&&!G.over&&!G.rp&&!G.spec&&!G.cfg.ranked&&(!net||net.host);
+const sppMine=()=>unlocked&&!!G&&!G.over&&!G.rp&&!G.spec&&(!net||net.host);
 /* le badge est visible par tous dès qu'un pouvoir a servi ; seul le propriétaire peut le toucher */
 function sppShow(){const b=$('cheatb'),mine=sppMine(),on=!!(G&&!G.over&&G.spp);b.style.display=on||mine?'block':'none';b.style.opacity=on?1:.55;b.style.pointerEvents=mine?'auto':'none';
  if(sppOpen&&(!mine||paused))sppMenu(false);$('glub').style.display=mine&&CHEAT.glu&&!me.dead?'block':'none'}
@@ -1619,6 +1619,7 @@ function takeBot(p){if(!unlocked||T.running)return;const h=T.players.find(q=>q.i
 /* le bot reprend sa place, toi tu reprends la tienne */
 function leaveBot(){const h=T.players.find(q=>q.id==='h');if(!h.orig||T.running)return;
  T.players.push({id:rid(6),name:h.name,bot:true,skin:h.skin,pts:h.pts,wins:h.wins,kills:h.kills});const o=h.orig;delete h.orig;Object.assign(h,o);h.skin=mySkin();fillBots();tSync()}
+try{const c=localStorage.getItem('ns_owner');if(c&&codeHash(c)===OWNER)unlocked=true}catch(e){}
 cheatUI();
 loading('Chargement du jeu',1600);
 requestAnimationFrame(loop);
