@@ -503,14 +503,16 @@ function block(x,y,z,sx,sy,sz,c){put('box',x,y,z,sx,sy,sz,c);solid(x,y,z,sx,sy,s
 function near(x,z,r){const out=new Set();for(let i=Math.floor((x-r)/CELL);i<=Math.floor((x+r)/CELL);i++)for(let j=Math.floor((z-r)/CELL);j<=Math.floor((z+r)/CELL);j++)for(const b of grid.get(key(i,j))||[])out.add(b);return out}
 let CH=[],statBase=0;
 function build(map){MAP=map;solids=[];grid.clear();PIECES.clear();bDirty=true;pieceId=1;spawns=[[],[]];sn=0;const S=map.size,snow=map.theme=='neige';
- put('box',0,-.55,0,S,1.1,S,mt(snow?[.68,.74,.86]:[.34,.55,.24],snow?1:2));put('box',0,-2,0,Math.max(S*4,1800),1,Math.max(S*4,1800),mt(snow?[.12,.32,.54]:[.07,.4,.72],5));
+ put('box',0,-.55,0,S,1.1,S,mt(map.iles?[.16,.62,.78]:snow?[.68,.74,.86]:[.34,.55,.24],map.iles?5:snow?1:2));
+ for(const[a,b,q,c]of map.iles||[]){put('vcyl',a,-.035,b,q*2+10,.08,q*2+10,mt([.82,.72,.5],7));put('vcyl',a,-.02,b,q*2,.08,q*2,mt(c,c[0]>.8?7:2))}
+put('box',0,-2,0,Math.max(S*4,1800),1,Math.max(S*4,1800),mt(snow?[.12,.32,.54]:[.07,.4,.72],5));
  for(const q of map.zones||[]){const[zc,zm,zy]={desert:[[.76,.56,.28],7,0],glace:[[.4,.68,.88],6,.006],cendre:[[.25,.22,.22],7,.012],foret:[[.2,.38,.16],2,.018]}[q.t],c=mt(zc,zm);put('vcyl',q.x,zy,q.z,q.r*1.9,.08,q.r*1.9,c);for(let i=0;i<16;i++){const a=i/16*2*PI;put('cyl',q.x+Math.cos(a)*q.r*.82,zy-.01,q.z+Math.sin(a)*q.r*.82,q.r*.4,.08,q.r*.4,c)}}
- if(CFG.gfx===0);else if(CFG.gfx===1);else if(!snow){for(let i=0;i<Math.min(S*S/22,3500);i++){const x=(R()-.5)*S,z=(R()-.5)*S,g=mt([.24,.5+R()*.22,.14],9);for(const d of[-1,0,1])put('lcone',x+d*.09,.07,z+d*.05,.11,.14+R()*.1,.11,g,0,d*.45)}
+ if(CFG.gfx===0||map.iles);else if(CFG.gfx===1);else if(!snow){for(let i=0;i<Math.min(S*S/22,3500);i++){const x=(R()-.5)*S,z=(R()-.5)*S,g=mt([.24,.5+R()*.22,.14],9);for(const d of[-1,0,1])put('lcone',x+d*.09,.07,z+d*.05,.11,.14+R()*.1,.11,g,0,d*.45)}
    for(let i=0;i<Math.min(S,300);i++){const x=(R()-.5)*S,z=(R()-.5)*S;put('lball',x,.2,z,.14,.14,.14,pick([[1,.85,.2],[1,.4,.5],[.9,.9,1],[.6,.5,1]]));put('box',x,.09,z,.03,.18,.03,[.2,.45,.15])}}
  else for(let i=0;i<Math.min(S*S/900,900);i++){const x=(R()-.5)*S,z=(R()-.5)*S;if(!zoneAt(x,z))put('lball',x,0,z,1.5+R()*3,.3+R()*.4,1.5+R()*3,mt([.72,.78,.9],1))}
- for(const[px,pz]of map.paths||[])put('cyl',px,.022,pz,4.2,.07,4.2,mt([.6,.48,.3],7));
+ for(const[px,pz]of map.paths||[])put('cyl',px,.022,pz,4.2,.07,4.2,mt(map.road||[.6,.48,.3],7));
  /* montagnes à l'horizon */
- if(S>60&&CFG.gfx!==0)for(let i=0;i<44;i++){const a=i/44*2*PI+R()*.1,d=Math.max(S*.86,290)+R()*70,h=clamp(S*.16,28,60)+R()*60,x=Math.cos(a)*d,z=Math.sin(a)*d,c=mt(snow?[.38,.44,.58]:[.3,.38,.36],11);put('cone',x,h/2-4,z,h*1.5,h,h*1.5,c,R()*6);put('cone',x+h*.4,h*.3-4,z-h*.2,h,h*.62,h,c,R()*6)}
+ if(S>60&&!map.iles&&CFG.gfx!==0)for(let i=0;i<44;i++){const a=i/44*2*PI+R()*.1,d=Math.max(S*.86,290)+R()*70,h=clamp(S*.16,28,60)+R()*60,x=Math.cos(a)*d,z=Math.sin(a)*d,c=mt(snow?[.38,.44,.58]:[.3,.38,.36],11);put('cone',x,h/2-4,z,h*1.5,h,h*1.5,c,R()*6);put('cone',x+h*.4,h*.3-4,z-h*.2,h,h*.62,h,c,R()*6)}
  for(const[x,z,a,b]of[[0,S/2,S,1],[0,-S/2,S,1],[S/2,0,1,S],[-S/2,0,1,S]]){put('box',x,.6,z,a,1.2,b,mt([.72,.66,.56],4));solid(x,6,z,a,12,b)}
  CH=[];statBase=sn/10;const sect=o=>(Math.floor(o.x/90)+50)*100+Math.floor(o.z/90)+50;let cur=null;
  for(const o of[...map.objs].sort((a,b)=>sect(a)-sect(b))){const{x,z}=o;if(!cur||cur.k!==sect(o)){cur={k:sect(o),x:(Math.floor(x/90)+.5)*90,z:(Math.floor(z/90)+.5)*90,a:sn/10,n:0};CH.push(cur)}poseObjet(o,snow);cur.n=sn/10-cur.a}
@@ -520,6 +522,7 @@ function buisson(x,z,v){const g=mt([.12,.4+v%4*.05,.14],9);for(const[dx,dz,d]of[
  if(v%3==0)for(let i=0;i<5;i++)put('box',x+Math.cos(i*2.4)*.55,.55+i%2*.15,z+Math.sin(i*2.4)*.55,.12,.12,.12,v%2?[1,.3,.45]:[1,.85,.25])}
 function poseObjet(o,snow){const{t,x,z,r}=o;const zn=zoneAt(x,z),mark=solids.length,v=Math.abs(x*7+z*3|0);
   if(t=='volcan')buildVolcan(o);
+  else if(['immeuble','nexus','mont','mesa','radar','helipad','phare','pont','quai','bateau'].includes(t))poseNova(o);
   else if(t=='cabane'||t=='villa'||t=='tour'||t=='grange'||t=='ruine')buildHouse(t,x,z,r,v);
   else if(t=='mort'){const g=mt([.2,.15,.13],3),hh=2.6+v%3*.5;put('cyl',x,hh/2,z,.55,hh,.55,g);for(const d of[-1,1]){put('box',x+d*.45,hh*.7+d*.2,z,1,.16,.16,g,v);put('box',x,hh*.9,z+d*.35,.13,.13,.8,g,v)}solid(x,hh/2,z,.5,hh,.5)}
   else if(t=='mur'){block(x,1.6,z,r%2?.8:8,3.2,r%2?8:.8,mt([.74,.68,.62],4));put('box',x,3.28,z,r%2?1:8.2,.18,r%2?8.2:1,mt([.5,.46,.44],4))}
@@ -591,6 +594,51 @@ function mapTropique(){let g=23;const r=()=>(g=(g*16807)%2147483647)/2147483647,
   for(let i=0;i<9;i++)o.push({t:i%3?'caisse':'mur',x:(x+(r()-.5)*44)|0,z:(z+(r()-.5)*44)|0,r:i%2})}
  for(let i=0;i<520;i++){const x=(r()-.5)*(S-10)|0,z=(r()-.5)*(S-10)|0,q=r();if(villes.some(v=>Math.hypot(x-v[0],z-v[1])<23))continue;o.push({t:q<.5?'palmier':q<.88?'buisson':'rocher',x,z,r:0})}
  return{size:S,objs:o,zones,theme:'tropique'}}
+/* ===== ARCHIPEL NOVA ===== */
+function mapNova(){let g=51;const r=()=>(g=(g*16807)%2147483647)/2147483647,o=[],loot=[],paths=[],S=640;
+ const add=(t,x,z,q=0,e={})=>o.push({t,x:Math.round(x),z:Math.round(z),r:q,...e});
+ const V=[.34,.55,.24],Sa=[.82,.68,.42],C=[.27,.23,.23],N=[.86,.9,.97];
+ const iles=[[0,0,85,V,1],[-155,-160,100,C],[155,-160,100,N],[-175,75,100,Sa],[-235,10,55,Sa],[-110,135,55,Sa],[170,60,100,V,1],[220,-20,65,V,1],[120,145,60,V,1],[0,150,38,V,1],[25,240,30,V,1],[-95,240,24,V,1],[270,-230,22,V,1],[-285,-60,18,V,1]];
+ const zones=[{t:'cendre',x:-155,z:-160,r:95},{t:'glace',x:155,z:-160,r:95},{t:'desert',x:-175,z:75,r:92},{t:'desert',x:-110,z:135,r:48}];
+ const route=(a,b,c,d)=>{const n=Math.ceil(Math.hypot(c-a,d-b)/3);for(let i=0;i<=n;i++)paths.push([+(a+(c-a)*i/n).toFixed(1),+(b+(d-b)*i/n).toFixed(1)])};
+ for(const[a,b]of[[-110,-115],[110,-115],[-135,60],[135,45],[0,150]])route(0,0,a,b);
+ route(-135,60,-90,140);route(-90,140,0,150);route(0,150,120,135);route(120,135,135,45);
+ for(let i=0;i<60;i++){const a=i/60*2*PI;paths.push([Math.round(Math.cos(a)*62),Math.round(Math.sin(a)*62)])}
+ for(const[x,z,h,d]of[[-64,-64,0,1],[64,-64,0,-1],[-77,34,1,0],[77,26,1,0],[0,100,0,0]])add('pont',x,z,0,{a:Math.atan2(x,z)});
+ /* ville */
+ add('nexus',0,0);
+ [[-38,-18,16],[-20,-40,22],[20,-40,20],[40,-16,24],[36,26,14],[-34,28,12],[-13,44,9],[15,44,11]].forEach(([x,z,h])=>{add('immeuble',x,z,0,{h});loot.push([x,0,z])});
+ for(let i=0;i<12;i++){const a=i/12*2*PI+.13;add('lampe',Math.cos(a)*54,Math.sin(a)*54)}
+ add('volcan',-160,-170,0,{R:60,H:26});add('mont',160,-170,0,{R:66,H:30});
+ /* désert */
+ for(const[x,z,h]of[[-215,30,9],[-190,15,6],[-235,85,7],[-165,30,4]])add('mesa',x,z,0,{h});
+ [[-165,95],[-145,112],[-188,115],[-160,135],[-125,92]].forEach(([x,z],i)=>add(i%2?'ruine':'cabane',x,z,i%4));
+ add('tour',-225,120);add('tour',-105,165,2);
+ /* radar, base, hélico */
+ add('radar',185,-10);add('villa',140,90);add('villa',160,112,1);add('grange',115,155,1);add('helipad',185,85);
+ add('phare',25,240);add('quai',-28,185);add('bateau',-72,200);
+ const vert=[[170,60,95],[220,-20,60],[120,145,55],[0,150,34],[-95,240,20],[270,-230,18],[-285,-60,14],[0,0,82]];
+ for(const[cx,cz,R_]of vert)for(let i=0,n=R_*R_/(cx||cz?75:260);i<n;i++){const a=r()*2*PI,d=(cx||cz?Math.sqrt(r())*R_:68+r()*14),x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;
+  if(paths.some(p=>Math.hypot(x-p[0],z-p[1])<6)||o.some(q=>q.t!='arbre'&&Math.hypot(x-q.x,z-q.z)<(q.t=='pont'?16:14)))continue;add(r()<.85?'arbre':'buisson',x,z)}
+ for(const q of zones)for(let i=0;i<55;i++){const a=r()*2*PI,d=Math.sqrt(r())*q.r,x=q.x+Math.cos(a)*d,z=q.z+Math.sin(a)*d;
+  if(paths.some(p=>Math.hypot(x-p[0],z-p[1])<5)||o.some(k=>k.t!='arbre'&&Math.hypot(x-k.x,z-k.z)<(k.R?k.R+3:13)))continue;add(q.t=='desert'?(i%3?'palmier':'cactus'):q.t=='glace'?(i%3?'arbre':'glacon'):(i%2?'mort':'rocher'),x,z)}
+ for(let i=0;i<14;i++){const a=i*2.4,d=300+i%3*8;add('rocher',Math.cos(a)*d,Math.sin(a)*d)}
+ return{size:S,noDecor:true,iles,zones,paths,loot,volcans:[{x:-160,z:-170,r:60,h:26}],road:[.2,.21,.25],objs:o}}
+/* objets de l'archipel */
+function poseNova(o){const{t,x,z}=o,W_=[.92,.93,.95],gris=mt([.55,.56,.62],4),verre=mt([.3,.55,.95],6),bois=mt([.5,.34,.18],3),P=(k,a,y,b,sx,sy,sz,c,ry,rx)=>put(k,x+a,y,z+b,sx,sy,sz,c,ry,rx),B=(a,y,b,sx,sy,sz,c)=>block(x+a,y,z+b,sx,sy,sz,c),
+  disque=(y,h,rad,c)=>{P('vcyl',0,y+h/2,0,rad*2,h,rad*2,c);for(const a of[.26,.56,.79,1.01,1.31]){solid(x,y+h/2,z,Math.cos(a)*rad*2,h,Math.sin(a)*rad*2);solids[solids.length-1].hill=1}};
+ if(t=='immeuble'){const h=o.h,c=mt(h%4?[.85,.82,.76]:[.62,.66,.74],4);
+  for(const s of[-1,1]){B(s*6,2,0,.5,4,12,c);B(s*4,2,-6,4,4,.5,c);B(s*4,2,6,4,4,.5,c)}
+  B(0,4+h/2,0,12.5,h,12.5,c);for(let y=5.5;y<h+2;y+=3){P('box',0,y,0,12.7,1.5,10,verre);P('box',0,y,0,10,1.5,12.7,verre)}P('box',0,h+4.3,0,13,.6,13,gris);P('box',2,h+5.2,-2,3,1.4,3,gris)}
+ else if(t=='nexus'){disque(0,.5,13,gris);disque(.5,.5,9,mt([.75,.76,.85],8));B(0,21,0,7,40,7,mt([.35,.38,.55],8));for(const s of[-1,1]){P('box',0,21,s*3.55,1.6,38,.2,[1.2,.6,2]);P('box',s*3.55,21,0,.2,38,1.6,[1.2,.6,2]);B(s*5,9,0,2,16,3,gris)}P('cone',0,45,0,7,8,7,gris);P('cyl',0,120,0,.7,150,.7,[1.1,1.4,2.4])}
+ else if(t=='mont'){const n=Math.round(o.H/.55);for(let i=0;i<n;i++){const u=i/(n-1),k=i%3?1:.9;disque(i*.55,.55,o.R*(1-u*.8),mt([.84*k,.9*k,.99],1))}for(let i=0;i<22;i++){const a=i*2.4,d=o.R*(.25+(i%5)*.15),y=o.H*(1-d/o.R);P('cone',Math.cos(a)*d,y+2,Math.sin(a)*d,5,6+i%4*2,5,mt([.62,.82,1],6),i)}}
+ else if(t=='mesa'){for(let i=0;i<o.h;i++)disque(i*.55*2,1.1,9-i*.35,mt(i%2?[.72,.34,.18]:[.62,.27,.14],4))}
+ else if(t=='radar'){disque(0,.55,11,gris);disque(.55,.55,9,gris);B(0,4,0,7,6,7,gris);P('cyl',0,9,0,2,4,2,W_);P('hball',0,13,0,16,3,16,W_,0,.6);P('cyl',0,15,2,.4,6,.4,gris,0,.6);P('ball',0,18,4,1,1,1,[2,.3,.2])}
+ else if(t=='helipad'){P('box',0,.04,0,24,.1,24,[.22,.23,.27]);P('cyl',0,.07,0,18,.1,18,[1.2,.95,.1]);P('cyl',0,.1,0,16,.1,16,[.22,.23,.27]);for(const s of[-3,3])P('box',s,.17,0,1.5,.05,9,W_);P('box',0,.17,0,6,.05,1.5,W_)}
+ else if(t=='phare'){disque(0,.55,7,gris);for(let i=0;i<6;i++)P('hcyl',0,2+i*3,0,5.4-i*.35,3,5.4-i*.35,mt(i%2?W_:[.85,.15,.12],4));solid(x,9,z,4,18,4);P('cyl',0,20,0,3,2.4,3,[2,1.7,.7]);P('cone',0,22.2,0,4.4,2,4.4,mt([.8,.12,.1],4))}
+ else if(t=='pont'){const a=o.a+PI,c=Math.sin(o.a),s=Math.cos(o.a);for(const d of[-3.6,3.6])for(let i=-12;i<=12;i+=3){const px=c*i+s*d,pz=s*i-c*d;P('box',px,.6,pz,.35,1.2,.35,gris);P('box',px,1.2,pz,.25,.2,3.2,W_,a-PI)}}
+ else if(t=='quai'){for(let i=0;i<9;i++)P('box',0,.12,i*3,7,.14,2.8,bois);P('box',8,.12,12,12,.14,4,bois);for(const s of[-3.6,3.6])for(let i=0;i<5;i++)B(s,.5,i*6,.6,1,.6,bois)}
+ else if(t=='bateau'){B(0,.6,0,9,1.2,3.4,mt(W_,3));P('cone',5.6,.6,0,1.2,3,3.2,W_,0,-PI/2);P('box',-1,1.8,0,3.5,1.3,2.4,mt([.8,.2,.15],3))}}
 /* ---------- rayons & collisions ---------- */
 function rayBox(o,d,b,max){let t0=0,t1=max;for(let i=0;i<3;i++){if(Math.abs(d[i])<1e-8){if(o[i]<b[i]||o[i]>b[i+3])return-1;continue}let a=(b[i]-o[i])/d[i],c=(b[i+3]-o[i])/d[i];if(a>c){const q=a;a=c;c=q}if(a>t0)t0=a;if(c<t1)t1=c;if(t0>t1)return-1}return t0}
 const NONE=[];
@@ -642,7 +690,7 @@ function respawn(e,pos,load){[e.x,e.y,e.z]=pos;e.vx=e.vy=e.vz=0;e.dead=false;e.h
 const isHost=()=>!net||net.host;
 function enemies(a,b){return a!==b&&a.team!==b.team}
 function send(m,except){recEvent(m);if(!net)return;if(net.host)for(const c of net.conns){if(c!==except&&c.open)c.send(m)}else net.conn.open&&net.conn.send(m)}
-function startMatch(cfg,map,roster,myId,loot){loading(map.volcans?'Île des volcans':map.theme=='neige'?'Terres gelées':cfg.mode||'Préparation',1300);build(map);G={cfg,ents:new Map(),score:[0,0],loot:loot||[],fx:[],time:0,over:false,storm:null,lootId:1000};
+function startMatch(cfg,map,roster,myId,loot){loading(map.iles?'Archipel Nova':map.volcans?'Île des volcans':map.theme=='neige'?'Terres gelées':cfg.mode||'Préparation',1300);build(map);G={cfg,ents:new Map(),score:[0,0],loot:loot||[],fx:[],time:0,over:false,storm:null,lootId:1000};
  for(const r of roster){const e=ent(r.id,r.name,r.team,r.bot);e.skin=cleanSkin(r.skin);e.lvl=r.lvl;G.ents.set(r.id,e)}
  me=G.ents.get(myId);$('feed').innerHTML='';$('msg').textContent='';
  if(cfg.br)G.storm={x:0,z:0,r:map.size*.75,w:1};
@@ -974,6 +1022,7 @@ const grassVao=gl.createVertexArray(),GN=90000,maskTex=gl.createTexture();let ma
 /* pas d'herbe sous les maisons et les murs */
 function grassMask(map){const n=Math.min(2048,Math.ceil(map.size)),m=new Uint8Array(n*n),h=map.size/2;maskHalf=h;
  const fill=(x0,z0,x1,z1)=>{for(let j=Math.max(0,Math.floor(z0+h));j<Math.min(n,Math.ceil(z1+h));j++)for(let i=Math.max(0,Math.floor(x0+h));i<Math.min(n,Math.ceil(x1+h));i++)m[j*n+i]=255};
+ if(map.iles){m.fill(255);for(const[cx,cz,q,,herbe]of map.iles)if(herbe)for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(Math.hypot(i-h-cx,j-h-cz)<q-2)m[j*n+i]=0}
  for(const b of solids)if(b[1]<.5&&b[3]-b[0]<map.size*.9&&b[5]-b[2]<map.size*.9)fill(b[0],b[2],b[3],b[5]);const disc=(cx,cz,r)=>{for(let z=-r;z<r;z++){const w=Math.sqrt(r*r-z*z);fill(cx-w,cz+z,cx+w,cz+z+1)}};for(const q of map.zones||[])if(q.t!='foret')disc(q.x,q.z,q.r*.95);for(const[px,pz]of map.paths||[])disc(px,pz,2);for(const o of map.objs){const hw={cabane:[3.2,3.2],villa:[7,5],grange:[4.5,6.4],ruine:[4.5,4]}[o.t];if(o.t=='volcan')disc(o.x,o.z,o.R);else if(hw){const[a,b]=o.r%2?[hw[1],hw[0]]:hw;fill(o.x-a,o.z-b,o.x+a,o.z+b)}else if(o.t=='maison')fill(o.x-5,o.z-5,o.x+5,o.z+5);else if(o.t=='spawnA'||o.t=='spawnB')fill(o.x-1,o.z-1,o.x+1,o.z+1)}
  if(map.size==40)fill(-1.4,-1.4,1.4,1.4);
  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,maskTex);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,n,n,0,gl.RED,gl.UNSIGNED_BYTE,m);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.activeTexture(gl.TEXTURE0)}
@@ -1028,7 +1077,7 @@ function hud(dt){const r=G.cfg.rules;bbar();$('hpb').style.width=100*me.hp/r.hp+
  $('hpb').parentNode.style.visibility=$('shb').parentNode.style.visibility=$('cross').style.visibility=$('ring').style.visibility=G.spec?'hidden':'';
  msgT-=dt;if(G.spec){if(msgT<=0){const q=G.ents.get(G.spec.follow);$('msg').textContent=q?''+q.name+' · '+q.hp+' PV':touch?'Spectateur — TIR : suivre un joueur · VISE : caméra libre':'Spectateur — clic : suivre un joueur · clic droit : caméra libre';msgT=.1}}
  else if(me.dead){$('msg').textContent=G.cfg.br?(G.cfg.tsize&&[...G.ents.values()].some(e=>!e.dead&&e.team===me.team)?'Éliminé — tu regardes ton équipe':'Éliminé — tu regardes la partie'):'Réapparition…';msgT=.1}else if(msgT<=0){$('msg').textContent=useDoor(me)?(touch?'PRENDRE : porte':'['+keyName(CFG.keys.use)+'] Ouvrir / fermer la porte'):nearLoot(me)?(touch?'PRENDRE : ':'['+keyName(CFG.keys.use)+'] ')+W[nearLoot(me).w].n:''}
- const S=MAP.size,k=170/S,X=v=>(v+S/2)*k;mini.clearRect(0,0,170,170);mini.fillStyle=MAP.theme=='neige'?'#aab8cc':'#4a8f3f';mini.fillRect(0,0,170,170);for(const q of MAP.zones||[]){mini.fillStyle={desert:'#d9b060',glace:'#6cc4ee',cendre:'#574b4b',foret:'#2f6b2a'}[q.t];mini.beginPath();mini.arc(X(q.x),X(q.z),q.r*k,0,7);mini.fill()}for(const q of MAP.volcans||[])for(const[f,c]of[[1,'#4a3330'],[.6,'#6b3a2c'],[.22,'#ff7a1a']]){mini.fillStyle=c;mini.beginPath();mini.arc(X(q.x),X(q.z),q.r*f*k,0,7);mini.fill()}
+ const S=MAP.size,k=170/S,X=v=>(v+S/2)*k;mini.clearRect(0,0,170,170);mini.fillStyle=MAP.theme=='neige'?'#aab8cc':'#4a8f3f';mini.fillRect(0,0,170,170);if(MAP.iles){mini.fillStyle='#1c86c4';mini.fillRect(0,0,170,170);for(const[a,b,q,c]of MAP.iles){mini.fillStyle='rgb('+c.map(v=>v*255|0)+')';mini.beginPath();mini.arc(X(a),X(b),q*k,0,7);mini.fill()}}for(const q of MAP.zones||[]){mini.fillStyle={desert:'#d9b060',glace:'#6cc4ee',cendre:'#574b4b',foret:'#2f6b2a'}[q.t];mini.beginPath();mini.arc(X(q.x),X(q.z),q.r*k,0,7);mini.fill()}for(const q of MAP.volcans||[])for(const[f,c]of[[1,'#4a3330'],[.6,'#6b3a2c'],[.22,'#ff7a1a']]){mini.fillStyle=c;mini.beginPath();mini.arc(X(q.x),X(q.z),q.r*f*k,0,7);mini.fill()}
  if(miniFor!==solids){miniFor=solids;miniBg.width=miniBg.height=170;const g=miniBg.getContext('2d');g.fillStyle='#cbb';for(const q of MAP.paths||[]){g.fillRect(X(q[0])-.6,X(q[1])-.6,1.4,1.4)}for(const b of solids)if(!b.hill&&b[3]-b[0]<S*.9&&b[5]-b[2]<S*.9)g.fillRect(X(b[0]),X(b[2]),Math.max(1,(b[3]-b[0])*k),Math.max(1,(b[5]-b[2])*k))}mini.drawImage(miniBg,0,0);
  if(G.storm){mini.strokeStyle='#c4f';mini.lineWidth=3;mini.beginPath();mini.arc(X(G.storm.x),X(G.storm.z),G.storm.r*k,0,7);mini.stroke()}
  for(const e of G.ents.values()){if(e.dead||e.inv&&e!==me||!G.spec&&e!==me&&(enemies(me,e)&&!(e.flash>-1.5)))continue;mini.fillStyle=e===me?'#fff':G.spec?'#f80':enemies(me,e)?'#f33':'#29f';mini.beginPath();mini.arc(X(e.x),X(e.z),e===me?4:3,0,7);mini.fill()}
@@ -1049,13 +1098,13 @@ function goFull(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)
  if(!touch)lock()}
 function choices(el,list,cur,set){el.innerHTML='';for(const v of list){const b=document.createElement('button');b.textContent=v;b.className=v===cur?'sel':'';b.onclick=()=>{set(v);choices(el,list,v,set)};el.append(b)}}
 choices($('modes'),Object.keys(MODES),mode,v=>mode=v);choices($('diffs'),Object.keys(DIFF),diff,v=>diff=v);
-var brMap='Géante';choices($('brmaps'),['Méga','Géante','Volcan','Neige','Tropiques'],brMap,v=>brMap=v);
+var brMap='Archipel';choices($('brmaps'),['Archipel','Méga','Géante','Volcan','Neige','Tropiques'],brMap,v=>brMap=v);
 try{$('name').value=localStorage.getItem('ns_name')||''}catch(e){}
 $('bon').onchange=()=>buildOn=$('bon').checked;
 $('name').onchange=()=>{try{localStorage.setItem('ns_name',$('name').value)}catch(e){}};
 let custom=null;
 function setup(){if(custom)return{cfg:{...MODES[custom.mode],ranked:0,rules:{...DEF,...custom.rules},mode:custom.mode},map:{size:custom.size,theme:custom.theme,noDecor:custom.noDecor,zones:custom.zones,paths:custom.paths,objs:custom.objs}};
- return{cfg:{...MODES[mode],rules:{...DEF,build:buildOn?1:0},mode},map:MODES[mode].br?(brMap=='Méga'?mapMega():brMap=='Géante'?mapGeant():brMap=='Neige'?mapHiver():brMap=='Tropiques'?mapTropique():mapVolcan()):mapArene()}}
+ return{cfg:{...MODES[mode],rules:{...DEF,build:buildOn?1:0},mode},map:MODES[mode].br?(brMap=='Archipel'?mapNova():brMap=='Méga'?mapMega():brMap=='Géante'?mapGeant():brMap=='Neige'?mapHiver():brMap=='Tropiques'?mapTropique():mapVolcan()):mapArene()}}
 function quit(){$('bbar').style.display='none';if(G&&!G.over&&me)defiEnd(false);DEFI=null;if(G&&!G.over&&me&&!me.dead&&G.cfg.ranked){award([...G.ents.values()].filter(e=>!e.dead).length);toast(G.rank)}if(G&&!G.over&&me&&G.time>10&&!G.cfg.tour&&!G.cfg.tuto)record(false);tourReset();ROOM='';G=null;me=null;if(net){net.peer.destroy();net=null}custom=null;$('hud').style.display=$('touch').style.display='none';document.exitPointerLock&&document.exitPointerLock();show('menu')}
 $('solo').onclick=()=>{custom=null;const s=setup();goFull();hostStart(s.cfg,s.map,[{id:'h',name:myName(),skin:mySkin()}],true)};
 $('resume').onclick=()=>{pause(false);goFull()};$('endb').onclick=$('leave').onclick=quit;
@@ -1706,7 +1755,7 @@ function shotWorld(o,d,dist,w){if(dist>=w.range)return;const at=o.map((v,i)=>v+d
 var T=null;
 const NOMS=['Kylian','Nox','Yanis_971','LeGoat','Zeph','Mayko','Sushi','Titou','Ryzko','Alpha','Kenzo','Neyzoo','Frosty','Jojo','Lilou','Skyzz','Dydy','Maelys','Rayan.fr','Tiago','Ewen','xLeo','Naruto97','Inox','Sacha','Melvin','Noa','Liam_ttv','Kaïs','Zoé','Ilyes','Mathis','Enzo12','Lenny','Wassim','Gaby','Nathou','Ptit_Lu','Darko','Vexx','Soso','Amir','Timéo','Loulou','Kron','Djo','Fanta','Miko','Zizou','Axel','Yuki','Sam_off','Booba97','Kiks','Tom_tom','Lyna','Reyz','Ouss','Pato','Swiz','Mimo','Jayden','Hugo_bs','Nino','Elya','Malik','Kira_x','Dobby','Turbo','Snoop','Ash','Milo','Rafa','Juju','Shiro','Eden','Bryan','Lucky','Panda','Kvn'];
 const newNames=n=>{const l=[...NOMS].sort(()=>R()-.5);return Array.from({length:n},(_,i)=>l[i%l.length]+(i>=l.length?(i/l.length|0)+1:''))};
-const tMaps=()=>{const l=[['volcan','Volcans (nouvelle)',mapVolcan],['neige','Grande map neige',mapHiver],['ile','Île',mapIle],['trop','Tropiques',mapTropique],['mega','Méga Île (2400 m)',mapMega],['geant','Map géante',mapGeant],['arene','Arène',mapArene]];const g=load('ns_game',null);if(g&&g.objs&&g.objs.length)l.push(['perso','Mon jeu : '+(g.name||'sans nom'),()=>{const d=clean(g);return{size:d.size,objs:d.objs}}]);return l};
+const tMaps=()=>{const l=[['nova','Archipel Nova (nouvelle)',mapNova],['volcan','Volcans (nouvelle)',mapVolcan],['neige','Grande map neige',mapHiver],['ile','Île',mapIle],['trop','Tropiques',mapTropique],['mega','Méga Île (2400 m)',mapMega],['geant','Map géante',mapGeant],['arene','Arène',mapArene]];const g=load('ns_game',null);if(g&&g.objs&&g.objs.length)l.push(['perso','Mon jeu : '+(g.name||'sans nom'),()=>{const d=clean(g);return{size:d.size,objs:d.objs}}]);return l};
 const mapName=id=>(tMaps().find(m=>m[0]===id)||[0,'Arène'])[1];
 /* les bots ressemblent à de vrais joueurs : skin de base le plus souvent */
 const tSkin=()=>{const l=SHOP.skins.filter(k=>k.shop&&k.at<=Date.now());return l.length&&R()<.25?pick(l):BASE};
