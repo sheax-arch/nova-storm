@@ -409,7 +409,7 @@ else if(M==2){float a=vn(WP.xz*.09),b=vn(WP.xz*1.7);base*=.78+.3*a+.24*b*detail;
 else if(M==3){float pl=uv.y*2.6,g=vn(vec2(uv.x*1.2+floor(pl)*7.,pl*9.));base*=.86+.24*g*detail+.08*hs(vec2(floor(pl),3.));base*=1.-.35*detail*(1.-smoothstep(0.,.09,fract(pl)));}
 else if(M==4){float row=floor(uv.y*2.);vec2 q=vec2(uv.x*1.1+mod(row,2.)*.5,uv.y*2.);base*=.85+.22*hs(floor(q))+.12*vn(uv*5.)*detail;base*=1.-.3*detail*max(1.-smoothstep(0.,.07,fract(q.y)),1.-smoothstep(0.,.05,fract(q.x)));}
 else if(M==5){vec2 q=WP.xz*.35;float a=vn(q+time*.35),b=vn(q*1.9-time*.45);n=normalize(vec3((a-.5)*.5,1.,(b-.5)*.5));base*=.85+.25*a*b;spec=1.4;gloss=120.;base+=step(.9,vn(WP.xz*3.+time*1.6)*vn(WP.xz*2.3-time*1.2)*1.25)*.6*detail;base=mix(base,HORIZON,pow(1.-max(V.y,0.),3.)*.45);}
-if(M==5){float v1=sin(WP.x*.9+time*1.7+vn(WP.xz*.2)*4.),v2=sin(WP.z*1.3-time*2.1+WP.x*.4);n=normalize(n+vec3(v1*.09,0.,v2*.09));base+=vec3(.55,.7,.8)*smoothstep(.82,1.,v1*v2)*.3*detail;}
+if(M==5&&hq>.5){float v1=sin(WP.x*.9+time*1.7+vn(WP.xz*.2)*4.),v2=sin(WP.z*1.3-time*2.1+WP.x*.4);n=normalize(n+vec3(v1*.09,0.,v2*.09));base+=vec3(.55,.7,.8)*smoothstep(.82,1.,v1*v2)*.3*detail;}
 else if(M==6){float c1=abs(vn(WP.xz*.35)-.5);base*=.92+.1*vn(WP.xz*.08);base+=(1.-smoothstep(0.,.03,c1))*.18*detail;spec=.9;gloss=90.;}
 else if(M==7){base*=.9+.12*vn(WP.xz*.06)+.07*sin(WP.x*1.3+vn(WP.xz*.2)*6.)*detail+.07*hs(floor(WP.xz*7.))*detail;}
 else if(M==8){base*=.9+.1*vn(uv*vec2(1.,14.));spec=.8;gloss=30.;}
@@ -1071,7 +1071,7 @@ function draw3d(eye,fwd,fv,st,tx,tz,w,h,shx=0,shy=0,sun,area=0){if(!sun){const a
  const fl=Math.hypot(fwd[0],fwd[2])||1,rt=[-fwd[2]/fl,0,fwd[0]/fl],up=[rt[1]*fwd[2]-rt[2]*fwd[1],rt[2]*fwd[0]-rt[0]*fwd[2],rt[0]*fwd[1]-rt[1]*fwd[0]],th=Math.tan(fv/2);
  gl.disable(gl.DEPTH_TEST);gl.useProgram(SKY);gl.bindVertexArray(skyVao);gl.uniform3fv(kR,rt);gl.uniform3fv(kU,up);gl.uniform3fv(kF,fwd);gl.uniform3fv(kSun,ld);gl.uniform2f(kSc,th*w/h,th);gl.uniform2f(kSh,shx,shy);gl.uniform1f(kTime,time);gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);
  gl.useProgram(P);gl.uniform3fv(uSun,ld);const vp=VP=mul(Object.assign(persp(fv,w/h),{8:-shx,9:-shy}),view(eye,fwd));gl.uniformMatrix4fv(uVP,false,vp);
- gl.uniform1i(uSm,0);gl.uniform1i(uSm2,csm?2:0);gl.uniformMatrix4fv(uLV2,false,lv2);gl.uniform1f(uCsm,csm?1:0);gl.uniform1f(uWind,CFG.gfx>0?time:0);gl.uniformMatrix4fv(uLV,false,lv);gl.uniform3fv(uEye,eye);
+ gl.uniform1i(uSm,0);gl.uniform1i(uSm2,csm?2:0);gl.uniformMatrix4fv(uLV2,false,lv2);gl.uniform1f(uCsm,csm?1:0);gl.uniform1f(uWind,CFG.gfx>1?time:0);gl.uniformMatrix4fv(uLV,false,lv);gl.uniform3fv(uEye,eye);
  gl.uniform1f(uTime,time);gl.uniform1f(uShq,Q.sh);gl.uniform1f(uFar,loin);gl.uniform1f(U('hq'),CFG.gfx>3?1:0);
  gl.uniform4f(uStorm,st?st.x:0,st?st.z:0,st?st.r:0,st?1:0);gl.bindTexture(gl.TEXTURE_2D,sTex);
  drawScene(eye[0],eye[2],loin+45);
@@ -3079,7 +3079,7 @@ setInterval(maj,700);maj();
 /* ===== ombres au sol, poussière, traces de pas, vent en planeur ===== */
 (()=>{
 let pas=[],pous=[],avant=0,partie=null;
-const d0=ambDraw;ambDraw=()=>{d0();
+const d0=ambDraw;ambDraw=()=>{d0();if(CFG.gfx<2)return;
  if(partie!==G){partie=G;pas=[];pous=[];avant=G.time}
  const dt=Math.max(0,Math.min(.1,G.time-avant));avant=G.time;
  const neige=MAP.theme=='neige',sable=(x,z)=>MAP.theme=='desert'||(MAP.zones||[]).some(q=>q.t=='desert'&&Math.hypot(x-q.x,z-q.z)<q.r);
@@ -3108,6 +3108,10 @@ const css=document.createElement('style');css.textContent=`#tvp{position:fixed;i
 .tele :focus{outline:4px solid #ffd21f!important;outline-offset:2px}
 #tvv{position:fixed;inset:0;z-index:300;background:#000}#tvv video{width:100%;height:100%;object-fit:contain}#tvv div{position:absolute;left:0;right:0;bottom:4%;text-align:center;font:900 28px system-ui;color:#fff;text-shadow:0 2px 6px #000}`;document.head.append(css);
 let emis=null,recu=null,infos=null;
+/* copie réduite de l'image : bien plus légère à envoyer que l'écran entier */
+const petit=document.createElement('canvas'),pc=petit.getContext('2d',{alpha:false});petit.width=640;petit.height=360;let dernier=0;
+function copier(){if(!emis)return;const t=performance.now();if(t-dernier<31)return;dernier=t;const h=Math.round(640*cv.height/cv.width/2)*2;if(h&&petit.height!==h)petit.height=h;pc.drawImage(cv,0,0,640,petit.height)}
+const rr=render;render=()=>{rr();copier()};const hm=home;home=dt=>{hm(dt);copier()};
 const el=(p,t,txt)=>{const e=document.createElement(t);if(txt)e.textContent=txt;p.append(e);return e};
 const fermer=()=>document.getElementById('tvp')?.remove();
 function panneau(titre){fermer();const p=el(document.body,'div');p.id='tvp';p.className='modal';el(p,'div',titre);return p}
@@ -3115,8 +3119,8 @@ const bt=(p,t,f)=>{const b=el(p,'button',t);b.onclick=f;return b};
 /* téléphone : envoie l'image du jeu à la télé */
 async function diffuser(){try{await loadPeer()}catch(e){return toast('Internet nécessaire.')}
  if(!cv.captureStream)return toast('Ce navigateur ne peut pas diffuser.');
- if(!emis){const code=Array.from({length:5},()=>pick(AZ)).join(''),peer=new Peer('novastorm-tv-'+code),flux=cv.captureStream(60);emis={code,peer};
-  peer.on('connection',c=>c.on('open',()=>{const a=peer.call(c.peer,flux);const s=a.peerConnection?.getSenders()[0];if(s){const q=s.getParameters();q.degradationPreference='maintain-framerate';s.setParameters(q).catch(()=>{})}
+ if(!emis){const code=Array.from({length:5},()=>pick(AZ)).join(''),peer=new Peer('novastorm-tv-'+code),flux=petit.captureStream(30);emis={code,peer};
+  peer.on('connection',c=>c.on('open',()=>{const a=peer.call(c.peer,flux);setTimeout(()=>{const s=a.peerConnection?.getSenders()[0];if(s){const q=s.getParameters();q.degradationPreference='maintain-framerate';if(q.encodings?.[0]){q.encodings[0].maxBitrate=2e6;q.encodings[0].maxFramerate=30}s.setParameters(q).catch(()=>{})}},800);
    const iv=setInterval(()=>{if(!c.open)return clearInterval(iv);c.send(G&&me&&!G.over?me.hp+' PV · '+me.sh+' bouclier · '+$('ammo').textContent+' · '+$('score').textContent:'')},200);toast('Télé connectée')}));
   peer.on('error',()=>{toast('Diffusion coupée.');emis=null})}
  const p=panneau('Sur la télé, ouvre ton jeu, puis « Écran télé » et tape ce code :');el(p,'b',emis.code);bt(p,'Arrêter la diffusion',()=>{emis.peer.destroy();emis=null;fermer()});bt(p,'Fermer et jouer',fermer)}
@@ -3155,7 +3159,7 @@ const rac=$('rac');if(rac){bt(rac,'Écran télé',tele);bt(rac,'Mon style',style
 let partie,feux=[],poules=[],panneaux=[],tr=[];
 const libre=(x,z)=>!solids.some(b=>b[1]<1&&x>b[0]-1&&x<b[3]+1&&z>b[2]-1&&z<b[5]+1);
 function placer(n,r){const l=[];for(let i=0;i<300&&l.length<n;i++){const a=i*2.4,d=r*(.25+(i*.618%1)*.75),x=Math.cos(a)*d,z=Math.sin(a)*d;if(libre(x,z)&&l.every(p=>Math.hypot(p.x-x,p.z-z)>6))l.push({x,z,a})}return l}
-const d0=ambDraw;ambDraw=()=>{d0();
+const d0=ambDraw;ambDraw=()=>{d0();if(CFG.gfx<2)return;
  if(partie!==G){partie=G;tr=[];const sec=!MAP.iles&&!MAP.mega,r=MAP.size*.35;feux=sec?placer(5,r):[];poules=sec?placer(10,r*.8):[];panneaux=sec?placer(8,r*.6):[]}
  const pres=p=>Math.hypot(p.x-cam.p[0],p.z-cam.p[2])<60,t=G.time;
  for(const f of feux.filter(pres)){for(let i=0;i<6;i++)put('rbox',f.x+Math.cos(i)*.55,.08,f.z+Math.sin(i)*.55,.24,.16,.24,[.4,.4,.45]);for(const a of[0,1.6])put('box',f.x,.12,f.z,.14,.14,.9,[.38,.2,.08],a);
@@ -3166,5 +3170,13 @@ const d0=ambDraw;ambDraw=()=>{d0();
  tr=tr.filter(p=>(p.f-=.03)>0);if(c)for(const p of tr){const k=.3*p.f;put('lball',p.x,p.y,p.z,k,k,k,c)}
 };
 })();
+
+/* ===== anti-lag : la qualité baisse toute seule si le jeu rame ===== */
+(()=>{let n=0,depuis=performance.now(),lent=0;
+function compter(t){requestAnimationFrame(compter);n++;if(t-depuis<2000)return;const fps=n*1000/(t-depuis);n=0;depuis=t;
+ if(!G||G.over||paused||document.hidden||G.time<6){lent=0;return}
+ lent=fps<32?lent+1:0;
+ if(lent>=2){lent=0;if(CFG.gfx>0){CFG.gfx--;toast('Qualité baissée pour enlever le lag')}else if(CFG.res>.6){CFG.res=Math.max(.6,CFG.res-.2)}}}
+requestAnimationFrame(compter)})();
 </script>
 </body></html>
